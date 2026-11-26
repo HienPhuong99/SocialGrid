@@ -192,17 +192,17 @@ export function AnalyticsView({ pages, onNotify }: AnalyticsViewProps) {
             ))}
           </select>
 
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+          <div className="lg-seg text-xs">
             {[7, 14, 30].map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
                 className={cn(
-                  'rounded-md px-3 py-1.5 font-medium tabular-nums transition-colors',
+                  'rounded-full px-3.5 py-1.5 font-semibold tabular-nums transition-all',
                   days === d
-                    ? 'bg-white text-blue-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'lg-seg-active'
+                    : 'text-[var(--muted)] hover:text-[var(--text)]'
                 )}
               >
                 {d} ngày
@@ -232,8 +232,8 @@ export function AnalyticsView({ pages, onNotify }: AnalyticsViewProps) {
         </div>
       </section>
 
-      {/* 4 KPI Summary Cards */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 4 KPI Summary Cards (DoGia Liquid Glass KPI style) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {(['views', 'followers', 'postInteractions', 'likes'] as MetricKey[]).map((key) => {
           const info = METRIC_META[key];
           const Icon = info.icon;
@@ -245,39 +245,39 @@ export function AnalyticsView({ pages, onNotify }: AnalyticsViewProps) {
               type="button"
               onClick={() => setActiveMetric(key)}
               className={cn(
-                'flex flex-col rounded-xl border bg-white p-4 text-left shadow-xs transition-colors',
+                'lg-surface flex flex-col p-4 text-left transition-all duration-150',
                 selected
-                  ? 'border-blue-600 ring-2 ring-blue-500/15'
-                  : 'border-slate-200 hover:border-slate-300'
+                  ? 'ring-2 ring-[var(--accent)]'
+                  : 'hover:brightness-[1.03]'
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-600">{info.label}</span>
-                <Icon className="size-4 text-slate-400" />
+                <span className="text-xs font-semibold text-[var(--muted)]">{info.label}</span>
+                <Icon className="size-4 text-[var(--faint)]" />
               </div>
               <div className="mt-2 flex items-baseline justify-between gap-2 tabular-nums">
-                <span className="text-2xl font-bold text-slate-900">
+                <span className="text-2xl font-bold tracking-tight text-[var(--text)]">
                   {formatNumber(stat.latestVal)}
                 </span>
                 <span
                   className={cn(
-                    'rounded-full px-2 py-0.5 text-xs font-semibold',
+                    'rounded-full px-2.5 py-0.5 text-xs font-semibold',
                     stat.delta >= 0
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-red-50 text-red-700'
+                      ? 'bg-[var(--ok-bg)] text-[var(--ok)]'
+                      : 'bg-[var(--danger-bg)] text-[var(--danger)]'
                   )}
                 >
                   {stat.delta >= 0 ? '+' : ''}
                   {stat.pct}%
                 </span>
               </div>
-              <span className="mt-1 font-mono text-[11px] text-slate-400">
+              <span className="mt-1 font-mono text-[11px] text-[var(--faint)]">
                 Meta v25: {info.apiHint}
               </span>
             </button>
           );
         })}
-      </section>
+      </div>
 
       {/* Pure SVG Trend Chart */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -327,7 +327,7 @@ export function AnalyticsView({ pages, onNotify }: AnalyticsViewProps) {
                     x2={chart.W - chart.padR}
                     y1={tick.y}
                     y2={tick.y}
-                    stroke="#e2e8f0"
+                    stroke="var(--line)"
                     strokeDasharray="3 3"
                   />
                   <text
@@ -335,7 +335,7 @@ export function AnalyticsView({ pages, onNotify }: AnalyticsViewProps) {
                     y={tick.y + 4}
                     textAnchor="end"
                     fontSize={11}
-                    fill="#64748b"
+                    fill="var(--faint)"
                   >
                     {formatNumber(tick.value)}
                   </text>
@@ -343,7 +343,7 @@ export function AnalyticsView({ pages, onNotify }: AnalyticsViewProps) {
               ))}
 
               {/* Area & Line */}
-              <path d={chart.areaPath} fill={meta.fill} fillOpacity={0.5} />
+              <path d={chart.areaPath} fill={meta.stroke} fillOpacity={0.14} />
               <path
                 d={chart.linePath}
                 fill="none"
@@ -372,7 +372,7 @@ export function AnalyticsView({ pages, onNotify }: AnalyticsViewProps) {
                       cx={pt.x}
                       cy={pt.y}
                       r={isHovered ? 6 : 3.5}
-                      fill={isHovered ? meta.stroke : '#ffffff'}
+                      fill={isHovered ? meta.stroke : 'var(--solid)'}
                       stroke={meta.stroke}
                       strokeWidth={2}
                     />
@@ -389,7 +389,7 @@ export function AnalyticsView({ pages, onNotify }: AnalyticsViewProps) {
                         y={chart.H - 10}
                         textAnchor="middle"
                         fontSize={11}
-                        fill="#64748b"
+                        fill="var(--faint)"
                       >
                         {pt.item.snapshotDate.slice(5)}
                       </text>

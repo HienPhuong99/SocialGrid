@@ -1,13 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
+  Contrast,
   FileText,
   FolderKanban,
   LayoutGrid,
   Menu,
+  Moon,
   SearchCheck,
   Send,
   Settings,
+  SlidersHorizontal,
+  Sun,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -55,6 +59,26 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [loading, setLoading] = useState(true);
 
+  // DoGia Liquid Glass Theme + Glass Tint state
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('sg-theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+  const [glassTint, setGlassTint] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('sg-tint'));
+      return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 0.42;
+    } catch {
+      return 0.42;
+    }
+  });
+  const [tintMenuOpen, setTintMenuOpen] = useState(false);
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [pages, setPages] = useState<ManagedPage[]>([]);
@@ -73,6 +97,20 @@ export default function App() {
   });
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('sg-theme', theme);
+    } catch {}
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--tint', String(glassTint));
+    try {
+      localStorage.setItem('sg-tint', String(glassTint));
+    } catch {}
+  }, [glassTint]);
 
   const notify = useCallback((message: string, tone: 'success' | 'error' | 'info' = 'success') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -129,7 +167,6 @@ export default function App() {
     void loadAll();
   }, [loadAll]);
 
-  // Subscribe to live SSE stream from backend JobEngine
   useEffect(() => {
     const unsubscribe = subscribeJobStream((evt) => {
       if (evt.event === 'connected') {
@@ -212,31 +249,33 @@ export default function App() {
   const currentHeading = useMemo(() => {
     const step = WORKFLOW_STEPS.find((s) => s.key === activeTab);
     if (step) return `Bước ${step.stepNumber}: ${step.title}`;
-    if (activeTab === 'schedule') return 'Lịch đăng bài lên Page (Meta Pages API & CSV)';
-    if (activeTab === 'analytics') return 'Báo cáo xu hướng chỉ số Page';
+    if (activeTab === 'schedule') return 'Lịch đăng bài lên Page';
+    if (activeTab === 'analytics') return 'Báo cáo xu hướng Page';
     if (activeTab === 'templates') return 'Kho nội dung bài viết';
     return 'Cài đặt hệ thống & Meta Graph API';
   }, [activeTab]);
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-slate-50 text-slate-900">
-      {/* Left Collapsible Sidebar */}
+    <div className="sg-glass-root flex h-dvh w-full gap-3 overflow-hidden p-3 text-[var(--text)]">
+      {/* Floating Liquid Glass Sidebar */}
       <aside
         className={cn(
-          'flex shrink-0 flex-col border-r border-slate-200 bg-white transition-all duration-150',
-          sidebarOpen ? 'w-60' : 'w-16'
+          'lg-surface flex shrink-0 flex-col overflow-hidden rounded-[28px] transition-all duration-200',
+          sidebarOpen ? 'w-60' : 'w-[72px]'
         )}
       >
-        <div className="flex h-14 items-center justify-between border-b border-slate-200 px-3.5">
+        <div className="flex h-16 items-center justify-between border-b border-[var(--line)] px-3.5">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-[var(--accent)] text-white shadow-sm">
               <LayoutGrid className="size-4" />
             </div>
             {sidebarOpen && (
               <div className="min-w-0">
-                <span className="block truncate text-sm font-bold text-slate-900">SocialGrid</span>
-                <span className="block truncate text-[11px] font-medium text-slate-500">
-                  MKT Page Manager
+                <span className="block truncate text-sm font-bold tracking-tight text-[var(--text)]">
+                  SocialGrid
+                </span>
+                <span className="block truncate text-[11px] font-medium text-[var(--muted)]">
+                  Liquid Glass · MKT Page
                 </span>
               </div>
             )}
@@ -245,7 +284,7 @@ export default function App() {
             type="button"
             aria-label="Thu gọn hoặc mở rộng thanh điều hướng"
             onClick={() => setSidebarOpen((o) => !o)}
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            className="lg-btn inline-flex size-8 shrink-0 items-center justify-center text-[var(--muted)] hover:text-[var(--text)]"
           >
             <Menu className="size-4" />
           </button>
@@ -253,7 +292,7 @@ export default function App() {
 
         <nav className="flex-1 space-y-1 overflow-y-auto p-2.5">
           {sidebarOpen && (
-            <p className="px-2.5 pb-1 pt-1 text-[11px] font-semibold uppercase text-slate-400">
+            <p className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase text-[var(--faint)]">
               Quy trình 4 bước
             </p>
           )}
@@ -267,16 +306,18 @@ export default function App() {
                 onClick={() => setActiveTab(step.key)}
                 title={step.title}
                 className={cn(
-                  'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors duration-150',
+                  'flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-left text-sm font-medium transition-all duration-150',
                   active
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'lg-seg-active font-semibold'
+                    : 'text-[var(--muted)] hover:bg-[var(--track)] hover:text-[var(--text)]'
                 )}
               >
                 <span
                   className={cn(
-                    'flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-bold tabular-nums',
-                    active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                    'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums',
+                    active
+                      ? 'bg-[var(--accent)] text-white'
+                      : 'bg-[var(--track)] text-[var(--muted)]'
                   )}
                 >
                   {step.stepNumber}
@@ -284,16 +325,16 @@ export default function App() {
                 {sidebarOpen && (
                   <>
                     <span className="flex-1 truncate">{step.shortLabel}</span>
-                    <Icon className="size-4 shrink-0 opacity-70" />
+                    <Icon className="size-4 shrink-0 opacity-75" />
                   </>
                 )}
               </button>
             );
           })}
 
-          <div className="my-3 border-t border-slate-100" />
+          <div className="my-3 border-t border-[var(--line)]" />
           {sidebarOpen && (
-            <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase text-slate-400">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase text-[var(--faint)]">
               Xuất bản &amp; Phân tích
             </p>
           )}
@@ -303,17 +344,17 @@ export default function App() {
             onClick={() => setActiveTab('schedule')}
             title="Lịch đăng Page & Nhập CSV"
             className={cn(
-              'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors duration-150',
+              'flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-left text-sm font-medium transition-all duration-150',
               activeTab === 'schedule'
-                ? 'bg-blue-50 text-blue-700'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'lg-seg-active font-semibold'
+                : 'text-[var(--muted)] hover:bg-[var(--track)] hover:text-[var(--text)]'
             )}
           >
-            <Calendar className="size-4 shrink-0" />
+            <Calendar className="size-4 shrink-0 text-[var(--accent)]" />
             {sidebarOpen && (
               <span className="flex-1 truncate">
                 Lịch đăng Page{' '}
-                <span className="ml-1 text-xs text-slate-400 tabular-nums">
+                <span className="ml-1 text-xs text-[var(--faint)] tabular-nums">
                   ({upcomingScheduledCount})
                 </span>
               </span>
@@ -325,13 +366,13 @@ export default function App() {
             onClick={() => setActiveTab('analytics')}
             title="Báo cáo xu hướng Page"
             className={cn(
-              'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors duration-150',
+              'flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-left text-sm font-medium transition-all duration-150',
               activeTab === 'analytics'
-                ? 'bg-blue-50 text-blue-700'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'lg-seg-active font-semibold'
+                : 'text-[var(--muted)] hover:bg-[var(--track)] hover:text-[var(--text)]'
             )}
           >
-            <TrendingUp className="size-4 shrink-0" />
+            <TrendingUp className="size-4 shrink-0 text-[var(--ok)]" />
             {sidebarOpen && <span className="flex-1 truncate">Báo cáo xu hướng</span>}
           </button>
 
@@ -340,17 +381,19 @@ export default function App() {
             onClick={() => setActiveTab('templates')}
             title="Kho nội dung bài viết"
             className={cn(
-              'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors duration-150',
+              'flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-left text-sm font-medium transition-all duration-150',
               activeTab === 'templates'
-                ? 'bg-blue-50 text-blue-700'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'lg-seg-active font-semibold'
+                : 'text-[var(--muted)] hover:bg-[var(--track)] hover:text-[var(--text)]'
             )}
           >
             <FileText className="size-4 shrink-0" />
             {sidebarOpen && (
               <span className="flex-1 truncate">
                 Kho nội dung{' '}
-                <span className="ml-1 text-xs text-slate-400 tabular-nums">({templates.length})</span>
+                <span className="ml-1 text-xs text-[var(--faint)] tabular-nums">
+                  ({templates.length})
+                </span>
               </span>
             )}
           </button>
@@ -360,29 +403,29 @@ export default function App() {
             onClick={() => setActiveTab('settings')}
             title="Cài đặt & Meta Graph API"
             className={cn(
-              'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors duration-150',
+              'flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-left text-sm font-medium transition-all duration-150',
               activeTab === 'settings'
-                ? 'bg-blue-50 text-blue-700'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'lg-seg-active font-semibold'
+                : 'text-[var(--muted)] hover:bg-[var(--track)] hover:text-[var(--text)]'
             )}
           >
             <Settings className="size-4 shrink-0" />
-            {sidebarOpen && <span className="flex-1 truncate">Cài đặt & API</span>}
+            {sidebarOpen && <span className="flex-1 truncate">Cài đặt &amp; API</span>}
           </button>
         </nav>
 
         {sidebarOpen && (
-          <div className="border-t border-slate-200 p-3">
-            <div className="rounded-lg bg-slate-50 p-2.5 text-xs">
-              <div className="flex items-center justify-between text-slate-600">
+          <div className="border-t border-[var(--line)] p-3">
+            <div className="rounded-2xl bg-[var(--track)] p-3 text-xs">
+              <div className="flex items-center justify-between text-[var(--muted)]">
                 <span>Chế độ chạy</span>
-                <span className="font-semibold text-blue-700">
+                <span className="font-semibold text-[var(--accent)]">
                   {settings.executionMode === 'graph_api' ? 'Graph API' : 'Sandbox'}
                 </span>
               </div>
-              <div className="mt-1 flex items-center justify-between text-slate-500 tabular-nums">
+              <div className="mt-1 flex items-center justify-between text-[var(--muted)] tabular-nums">
                 <span>Tổng Page / Nhóm</span>
-                <span className="font-medium text-slate-800">
+                <span className="font-semibold text-[var(--text)]">
                   {pages.length} / {groups.length}
                 </span>
               </div>
@@ -391,45 +434,100 @@ export default function App() {
         )}
       </aside>
 
-      {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Top Bar with 4-Step Progress Stepper */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3">
+      {/* Main Column: Floating Sticky Liquid Glass Top Bar + Scrollable Workspace */}
+      <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-hidden">
+        {/* Floating DoGia Top Bar (.lg-bar rounded-[28px]) */}
+        <header className="lg-bar z-20 flex flex-wrap items-center justify-between gap-3 rounded-[28px] px-5 py-3">
           <div className="min-w-0">
-            <h1 className="truncate text-base font-bold text-slate-900 text-balance">
+            <h1 className="truncate text-lg font-bold tracking-tight text-[var(--text)] text-balance">
               {currentHeading}
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {WORKFLOW_STEPS.map((s) => {
-              const isCurrent = activeTab === s.key;
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => setActiveTab(s.key)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150',
-                    isCurrent
-                      ? 'border-blue-600 bg-blue-600 text-white'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
-                  )}
-                >
-                  <span className="tabular-nums">{s.stepNumber}.</span>
-                  <span>{s.shortLabel}</span>
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* DoGia Segmented Control for 4 Steps */}
+            <div className="lg-seg" role="group" aria-label="Điều hướng 4 bước">
+              {WORKFLOW_STEPS.map((s) => {
+                const isCurrent = activeTab === s.key;
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    aria-pressed={isCurrent}
+                    onClick={() => setActiveTab(s.key)}
+                    className={cn(
+                      'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-150',
+                      isCurrent
+                        ? 'lg-seg-active'
+                        : 'text-[var(--muted)] hover:text-[var(--text)]'
+                    )}
+                  >
+                    <span className="tabular-nums">{s.stepNumber}.</span>
+                    <span>{s.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Glass Tint Slider Popover (DoGia "Độ trong của kính") */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Điều chỉnh độ trong suốt của kính"
+                title="Độ trong của kính"
+                onClick={() => setTintMenuOpen((o) => !o)}
+                className="lg-btn inline-flex size-9 items-center justify-center text-[var(--muted)] hover:text-[var(--text)]"
+              >
+                <SlidersHorizontal className="size-4" />
+              </button>
+              {tintMenuOpen && (
+                <div className="lg-dialog absolute right-0 top-11 z-40 w-56 rounded-2xl p-3.5 text-xs">
+                  <div className="flex items-center justify-between font-semibold text-[var(--text)]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Contrast className="size-3.5 text-[var(--accent)]" />
+                      Độ trong của kính
+                    </span>
+                    <span className="tabular-nums text-[var(--muted)]">
+                      {Math.round(glassTint * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    aria-label="Độ trong của kính"
+                    value={glassTint}
+                    onChange={(e) => setGlassTint(Number(e.target.value))}
+                    className="mt-2.5 w-full accent-[var(--accent)]"
+                  />
+                  <div className="mt-1 flex justify-between text-[11px] text-[var(--faint)]">
+                    <span>Trong suốt</span>
+                    <span>Mờ đục</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Theme Switcher Button (DoGia Light / Dark) */}
+            <button
+              type="button"
+              aria-label="Đổi giao diện sáng hoặc tối"
+              title={theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              className="lg-btn inline-flex size-9 items-center justify-center text-[var(--text)]"
+            >
+              {theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            </button>
           </div>
         </header>
 
         {/* Scrollable Workspace */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-5">
+        <main className="flex-1 overflow-y-auto px-0.5 pb-4">
           {loading ? (
             <div className="space-y-4">
-              <div className="h-24 animate-pulse rounded-xl bg-slate-200/70" />
-              <div className="h-96 animate-pulse rounded-xl bg-slate-200/70" />
+              <div className="lg-surface h-24 animate-pulse" />
+              <div className="lg-surface h-96 animate-pulse" />
             </div>
           ) : (
             <>

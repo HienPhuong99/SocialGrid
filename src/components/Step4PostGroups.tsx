@@ -307,9 +307,9 @@ export function Step4PostGroups({
                   <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
                     <RadioGroup.Item
                       value="random"
-                      className="flex size-4 items-center justify-center rounded-full border border-slate-300 bg-white data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="flex size-4 items-center justify-center rounded-full border border-[var(--line)] bg-[rgb(var(--g)/0.65)] data-[state=checked]:!border-[var(--accent)] data-[state=checked]:!bg-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
                     >
-                      <RadioGroup.Indicator className="size-1.5 rounded-full bg-white" />
+                      <RadioGroup.Indicator className="size-1.5 rounded-full !bg-white" />
                     </RadioGroup.Item>
                     <span>Đăng ngẫu nhiên nhóm đã tham gia</span>
                   </label>
@@ -317,9 +317,9 @@ export function Step4PostGroups({
                   <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800">
                     <RadioGroup.Item
                       value="custom"
-                      className="flex size-4 items-center justify-center rounded-full border border-slate-300 bg-white data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="flex size-4 items-center justify-center rounded-full border border-[var(--line)] bg-[rgb(var(--g)/0.65)] data-[state=checked]:!border-[var(--accent)] data-[state=checked]:!bg-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
                     >
-                      <RadioGroup.Indicator className="size-1.5 rounded-full bg-white" />
+                      <RadioGroup.Indicator className="size-1.5 rounded-full !bg-white" />
                     </RadioGroup.Item>
                     <span>Đăng theo cài đặt riêng</span>
                   </label>

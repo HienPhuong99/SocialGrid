@@ -21,6 +21,7 @@ export function AppCheckbox({
   id,
   disabled,
 }: AppCheckboxProps) {
+  const active = checked === true || checked === 'indeterminate';
   return (
     <Checkbox.Root
       id={id}
@@ -29,10 +30,10 @@ export function AppCheckbox({
       aria-label={ariaLabel}
       onCheckedChange={(val) => onCheckedChange(val === true)}
       className={cn(
-        'inline-flex size-4 shrink-0 items-center justify-center rounded border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50',
-        checked === true || checked === 'indeterminate'
-          ? 'border-blue-600 bg-blue-600 text-white'
-          : 'border-slate-300 bg-white hover:border-blue-500'
+        'inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50',
+        active
+          ? 'border-[var(--accent)] bg-[var(--accent)] text-white shadow-xs'
+          : 'border-[var(--line)] bg-[rgb(var(--g)/0.65)] hover:border-[var(--accent)]'
       )}
     >
       <Checkbox.Indicator className="flex items-center justify-center">
@@ -66,20 +67,20 @@ export function AppDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-slate-900/45" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[4px]" />
         <Dialog.Content
           className={cn(
-            'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-slate-200 bg-white shadow-xl focus:outline-none',
+            'lg-dialog sg-glass-root fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 focus:outline-none',
             maxWidthClass
           )}
         >
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+          <div className="flex items-center justify-between border-b border-[var(--line)] px-6 py-4">
             <div>
-              <Dialog.Title className="text-base font-semibold text-slate-900 text-balance">
+              <Dialog.Title className="text-base font-bold tracking-tight text-[var(--text)] text-balance">
                 {title}
               </Dialog.Title>
               {description && (
-                <Dialog.Description className="mt-0.5 text-xs text-slate-500 text-pretty">
+                <Dialog.Description className="mt-0.5 text-xs text-[var(--muted)] text-pretty">
                   {description}
                 </Dialog.Description>
               )}
@@ -88,13 +89,13 @@ export function AppDialog({
               <button
                 type="button"
                 aria-label="Đóng hộp thoại"
-                className="inline-flex size-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="lg-btn inline-flex size-8 items-center justify-center text-[var(--muted)] hover:text-[var(--text)]"
               >
                 <X className="size-4" />
               </button>
             </Dialog.Close>
           </div>
-          <div className="p-5">{children}</div>
+          <div className="p-6">{children}</div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -121,20 +122,17 @@ export function ConfirmAlertDialog({
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-slate-900/45" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-slate-200 bg-white p-5 shadow-xl focus:outline-none">
-          <AlertDialog.Title className="text-base font-semibold text-slate-900 text-balance">
+        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[4px]" />
+        <AlertDialog.Content className="lg-dialog fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 p-6 focus:outline-none">
+          <AlertDialog.Title className="text-base font-bold tracking-tight text-[var(--text)] text-balance">
             {title}
           </AlertDialog.Title>
-          <AlertDialog.Description className="mt-2 text-sm text-slate-600 text-pretty">
+          <AlertDialog.Description className="mt-2 text-sm text-[var(--muted)] text-pretty">
             {description}
           </AlertDialog.Description>
-          <div className="mt-5 flex items-center justify-end gap-2.5">
+          <div className="mt-6 flex items-center justify-end gap-2.5">
             <AlertDialog.Cancel asChild>
-              <button
-                type="button"
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
+              <button type="button" className="lg-btn px-4 py-2 text-sm font-semibold">
                 Hủy
               </button>
             </AlertDialog.Cancel>
@@ -142,7 +140,7 @@ export function ConfirmAlertDialog({
               <button
                 type="button"
                 onClick={onConfirm}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                className="lg-btn-danger px-4 py-2 text-sm font-semibold"
               >
                 {confirmLabel}
               </button>
@@ -167,10 +165,9 @@ export function AppTooltip({
       <Tooltip.Portal>
         <Tooltip.Content
           sideOffset={6}
-          className="z-50 rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-md"
+          className="lg-surface z-50 rounded-xl px-3 py-1.5 text-xs font-semibold text-[var(--text)]"
         >
           {content}
-          <Tooltip.Arrow className="fill-slate-900" />
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
@@ -196,7 +193,7 @@ export function StartStopButton({
   stopLabel = 'Dừng lại',
   size = 'md',
 }: StartStopButtonProps) {
-  const padding = size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-3.5 py-2 text-sm';
+  const padding = size === 'sm' ? 'px-3.5 py-1.5 text-xs' : 'px-4 py-2 text-sm';
 
   if (running) {
     return (
@@ -204,7 +201,7 @@ export function StartStopButton({
         type="button"
         onClick={onStop}
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-lg bg-red-600 font-medium text-white shadow-xs transition-colors duration-150 hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-1',
+          'lg-btn-danger inline-flex items-center gap-1.5 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-1',
           padding
         )}
       >
@@ -220,7 +217,7 @@ export function StartStopButton({
       disabled={disabled}
       onClick={onStart}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 font-medium text-white shadow-xs transition-colors duration-150 hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50',
+        'lg-btn-ok inline-flex items-center gap-1.5 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50',
         padding
       )}
     >
@@ -248,23 +245,31 @@ export function ActionToastStack({
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2"
+      className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2.5"
     >
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg"
+          className="lg-surface pointer-events-auto overflow-hidden rounded-2xl"
         >
-          <div className="flex items-start gap-2.5 px-3.5 py-3">
-            {t.tone === 'success' && <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />}
-            {t.tone === 'error' && <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-600" />}
-            {t.tone === 'info' && <AlertCircle className="mt-0.5 size-4 shrink-0 text-blue-600" />}
-            <p className="flex-1 text-sm font-medium text-slate-800 text-pretty">{t.message}</p>
+          <div className="flex items-start gap-2.5 px-4 py-3">
+            {t.tone === 'success' && (
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[var(--ok)]" />
+            )}
+            {t.tone === 'error' && (
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-[var(--danger)]" />
+            )}
+            {t.tone === 'info' && (
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-[var(--accent)]" />
+            )}
+            <p className="flex-1 text-sm font-medium text-[var(--text)] text-pretty">
+              {t.message}
+            </p>
             <button
               type="button"
               aria-label="Đóng thông báo"
               onClick={() => onDismiss(t.id)}
-              className="text-slate-400 hover:text-slate-600"
+              className="text-[var(--faint)] hover:text-[var(--text)]"
             >
               <X className="size-3.5" />
             </button>
@@ -274,7 +279,7 @@ export function ActionToastStack({
               'h-1 w-full',
               t.tone === 'success' && 'bg-emerald-500',
               t.tone === 'error' && 'bg-red-500',
-              t.tone === 'info' && 'bg-blue-500'
+              t.tone === 'info' && 'bg-[var(--accent)]'
             )}
           />
         </div>

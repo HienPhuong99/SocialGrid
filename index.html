@@ -2,16 +2,21 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SocialGrid — Quản Lý Page & Đăng Nhóm Tự Động</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#e8edf6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#05060b" media="(prefers-color-scheme: dark)" />
+    <script>
+      try {
+        const t = localStorage.getItem('sg-theme');
+        const g = localStorage.getItem('sg-tint');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        if (g) document.documentElement.style.setProperty('--tint', g);
+      } catch {}
+    </script>
+    <title>SocialGrid — Quản Lý Page &amp; Đăng Nhóm Tự Động</title>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -343,15 +343,15 @@ export function ScheduleCalendarView({
       {/* Top Toolbar */}
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+          <div className="lg-seg text-xs">
             <button
               type="button"
               onClick={() => setViewMode('month')}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors',
+                'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-semibold transition-all',
                 viewMode === 'month'
-                  ? 'bg-white text-blue-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'lg-seg-active'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               )}
             >
               <CalendarIcon className="size-3.5" />
@@ -361,10 +361,10 @@ export function ScheduleCalendarView({
               type="button"
               onClick={() => setViewMode('agenda')}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors',
+                'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-semibold transition-all',
                 viewMode === 'agenda'
-                  ? 'bg-white text-blue-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'lg-seg-active'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               )}
             >
               <List className="size-3.5" />
@@ -514,7 +514,7 @@ export function ScheduleCalendarView({
             ))}
           </div>
 
-          <div className="grid grid-cols-7 divide-x divide-y divide-slate-200">
+          <div className="grid grid-cols-7">
             {calendarCells.map((cell) => {
               const items = postsByDay.get(cell.key) ?? [];
               const isToday = cell.key === todayKey;
@@ -522,8 +522,8 @@ export function ScheduleCalendarView({
                 <div
                   key={cell.key}
                   className={cn(
-                    'group flex min-h-28 flex-col p-1.5',
-                    !cell.inMonth && 'bg-slate-50/70 text-slate-400'
+                    'group flex min-h-28 flex-col border-b border-r border-[var(--line)] p-1.5 [&:nth-child(7n)]:border-r-0',
+                    !cell.inMonth && 'bg-[var(--track)] text-[var(--faint)]'
                   )}
                 >
                   <div className="flex items-center justify-between px-1">

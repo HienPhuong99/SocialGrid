@@ -357,18 +357,18 @@ export function Step1Categories({
                       <DropdownMenu.Content
                         align="end"
                         sideOffset={4}
-                        className="z-50 min-w-36 rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+                        className="lg-dialog z-50 min-w-36 rounded-2xl p-1.5"
                       >
                         <DropdownMenu.Item
                           onSelect={() => openEditCategory(cat)}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-slate-700 outline-none hover:bg-slate-100"
+                          className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 text-sm text-[var(--text)] outline-none hover:bg-[var(--track)]"
                         >
-                          <Pencil className="size-3.5 text-slate-500" />
+                          <Pencil className="size-3.5 text-[var(--muted)]" />
                           <span>Đổi tên</span>
                         </DropdownMenu.Item>
                         <DropdownMenu.Item
                           onSelect={() => setDeleteCatTarget(cat)}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-red-600 outline-none hover:bg-red-50"
+                          className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-1.5 text-sm text-[var(--danger)] outline-none hover:bg-[var(--danger-bg)]"
                         >
                           <Trash2 className="size-3.5" />
                           <span>Xóa danh mục</span>

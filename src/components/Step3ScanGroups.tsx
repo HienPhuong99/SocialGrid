@@ -312,15 +312,15 @@ export function Step3ScanGroups({
               </span>
             </h3>
 
-            <div className="ml-2 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+            <div className="lg-seg ml-2 text-xs">
               <button
                 type="button"
                 onClick={() => setOnlySelectedPagesGroups(false)}
                 className={cn(
-                  'rounded-md px-2.5 py-1 font-medium transition-colors',
+                  'rounded-full px-3 py-1 font-semibold transition-all',
                   !onlySelectedPagesGroups
-                    ? 'bg-white text-blue-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'lg-seg-active'
+                    : 'text-[var(--muted)] hover:text-[var(--text)]'
                 )}
               >
                 Tất cả nhóm
@@ -329,10 +329,10 @@ export function Step3ScanGroups({
                 type="button"
                 onClick={() => setOnlySelectedPagesGroups(true)}
                 className={cn(
-                  'rounded-md px-2.5 py-1 font-medium transition-colors',
+                  'rounded-full px-3 py-1 font-semibold transition-all',
                   onlySelectedPagesGroups
-                    ? 'bg-white text-blue-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'lg-seg-active'
+                    : 'text-[var(--muted)] hover:text-[var(--text)]'
                 )}
               >
                 Nhóm của Page đang chọn ({selectedPageIds.length})
