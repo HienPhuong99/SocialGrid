@@ -141,6 +141,8 @@ export interface CreateScheduledPostInput {
   publishNow?: boolean;
   maxPostsPerDay?: number;
   dedupeWindowHours?: number;
+  /** CSV line number, only for error reporting */
+  rowNumber?: number;
 }
 
 export function listScheduledPosts(

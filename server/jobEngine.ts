@@ -1192,7 +1192,7 @@ export class JobEngine {
             state.record.failed += 1;
             const msg = err instanceof Error ? err.message : 'Lỗi lên lịch bài';
             if (errorSamples.length < 3) {
-              errorSamples.push(`#${i + 1}: ${msg.slice(0, 80)}`);
+              errorSamples.push(`dòng ${items[i]!.rowNumber ?? i + 1}: ${msg.slice(0, 80)}`);
             }
             // R13: only Meta errors trip the breaker; per-row SafeGuard/validation errors just skip that row
             const metaErr = err instanceof ScheduleValidationError && err.metaError;

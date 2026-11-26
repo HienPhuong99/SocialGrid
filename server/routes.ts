@@ -1046,7 +1046,7 @@ export function createApiRouter(): Router {
       };
 
       if (targetPage.mode === 'graph_api') {
-        graphItems.push(item);
+        graphItems.push({ ...item, rowNumber });
       } else {
         sandboxItems.push({ ...item, rowNumber });
       }
