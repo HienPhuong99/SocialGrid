@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Contrast,
@@ -11,6 +11,7 @@ import {
   Send,
   Settings,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   TrendingUp,
   Users,
@@ -59,7 +60,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [loading, setLoading] = useState(true);
 
-  // DoGia Liquid Glass Theme + Glass Tint state
+  // Liquid Glass Theme + Glass Style (Crystal Gloss vs DoGia Frosted) + Sliders
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       const saved = localStorage.getItem('sg-theme');
@@ -67,6 +68,14 @@ export default function App() {
       return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     } catch {
       return 'light';
+    }
+  });
+  const [glassStyle, setGlassStyle] = useState<'glossy' | 'frosted'>(() => {
+    try {
+      const saved = localStorage.getItem('sg-glass-style');
+      return saved === 'frosted' ? 'frosted' : 'glossy';
+    } catch {
+      return 'glossy';
     }
   });
   const [glassTint, setGlassTint] = useState<number>(() => {
@@ -77,7 +86,16 @@ export default function App() {
       return 0.42;
     }
   });
+  const [glossLevel, setGlossLevel] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('sg-gloss'));
+      return Number.isFinite(saved) && saved >= 0 && saved <= 1 ? saved : 0.85;
+    } catch {
+      return 0.85;
+    }
+  });
   const [tintMenuOpen, setTintMenuOpen] = useState(false);
+  const tintPopoverRef = useRef<HTMLDivElement | null>(null);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -106,11 +124,72 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    document.documentElement.dataset.glass = glassStyle;
+    try {
+      localStorage.setItem('sg-glass-style', glassStyle);
+    } catch {}
+  }, [glassStyle]);
+
+  useEffect(() => {
     document.documentElement.style.setProperty('--tint', String(glassTint));
     try {
       localStorage.setItem('sg-tint', String(glassTint));
     } catch {}
   }, [glassTint]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--gloss', String(glossLevel));
+    try {
+      localStorage.setItem('sg-gloss', String(glossLevel));
+    } catch {}
+  }, [glossLevel]);
+
+  // Lightweight cursor-tracking specular glint for Crystal Gloss surfaces
+  useEffect(() => {
+    if (glassStyle !== 'glossy') return;
+    let rafId = 0;
+    const handlePointerMove = (e: PointerEvent) => {
+      if (rafId) return;
+      const target = e.target as HTMLElement | null;
+      const card = target?.closest('.lg-surface, .lg-bar, .sg-glass-root section, .sg-glass-root article') as HTMLElement | null;
+      if (!card) return;
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        const rect = card.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const x = ((clientX - rect.left) / rect.width) * 100;
+        const y = ((clientY - rect.top) / rect.height) * 100;
+        card.style.setProperty('--mx', `${x.toFixed(1)}%`);
+        card.style.setProperty('--my', `${y.toFixed(1)}%`);
+      });
+    };
+    document.addEventListener('pointermove', handlePointerMove, { passive: true });
+    return () => {
+      document.removeEventListener('pointermove', handlePointerMove);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [glassStyle]);
+
+  // Close glass popover on outside click or Escape
+  useEffect(() => {
+    if (!tintMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (tintPopoverRef.current && !tintPopoverRef.current.contains(e.target as Node)) {
+        setTintMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTintMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [tintMenuOpen]);
 
   const notify = useCallback((message: string, tone: 'success' | 'error' | 'info' = 'success') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -275,7 +354,7 @@ export default function App() {
                   SocialGrid
                 </span>
                 <span className="block truncate text-[11px] font-medium text-[var(--muted)]">
-                  Liquid Glass · MKT Page
+                  {glassStyle === 'glossy' ? 'Crystal Gloss · MKT Page' : 'Liquid Glass · MKT Page'}
                 </span>
               </div>
             )}
@@ -469,42 +548,114 @@ export default function App() {
               })}
             </div>
 
-            {/* Glass Tint Slider Popover (DoGia "Độ trong của kính") */}
-            <div className="relative">
+            {/* Quick Glass Material Toggle (Crystal Gloss ↔ DoGia Frosted) */}
+            <button
+              type="button"
+              aria-label="Chuyển kiểu kính bóng hoặc kính mờ"
+              title={glassStyle === 'glossy' ? 'Đang dùng Kính bóng (bấm để sang Kính mờ)' : 'Đang dùng Kính mờ (bấm để sang Kính bóng)'}
+              onClick={() => setGlassStyle((s) => (s === 'glossy' ? 'frosted' : 'glossy'))}
+              className="lg-btn inline-flex h-9 items-center gap-1.5 px-3 text-xs font-semibold text-[var(--text)]"
+            >
+              <Sparkles className={cn('size-3.5', glassStyle === 'glossy' ? 'text-[var(--accent)]' : 'text-[var(--muted)]')} />
+              <span className="hidden sm:inline">
+                {glassStyle === 'glossy' ? 'Kính bóng' : 'Kính mờ'}
+              </span>
+            </button>
+
+            {/* Glass Tuning Popover (Opacity + Gloss Sliders) */}
+            <div className="relative" ref={tintPopoverRef}>
               <button
                 type="button"
-                aria-label="Điều chỉnh độ trong suốt của kính"
-                title="Độ trong của kính"
+                aria-label="Điều chỉnh hiệu ứng kính"
+                title="Tùy chỉnh kính (Độ đục & Độ bóng)"
                 onClick={() => setTintMenuOpen((o) => !o)}
                 className="lg-btn inline-flex size-9 items-center justify-center text-[var(--muted)] hover:text-[var(--text)]"
               >
                 <SlidersHorizontal className="size-4" />
               </button>
               {tintMenuOpen && (
-                <div className="lg-dialog absolute right-0 top-11 z-40 w-56 rounded-2xl p-3.5 text-xs">
-                  <div className="flex items-center justify-between font-semibold text-[var(--text)]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Contrast className="size-3.5 text-[var(--accent)]" />
-                      Độ trong của kính
-                    </span>
-                    <span className="tabular-nums text-[var(--muted)]">
-                      {Math.round(glassTint * 100)}%
-                    </span>
+                <div className="lg-dialog absolute right-0 top-11 z-40 w-64 space-y-3.5 rounded-2xl p-4 text-xs">
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between font-semibold text-[var(--text)]">
+                      <span>Chất liệu kính</span>
+                    </div>
+                    <div className="lg-seg w-full">
+                      <button
+                        type="button"
+                        onClick={() => setGlassStyle('glossy')}
+                        className={cn(
+                          'flex-1 rounded-full py-1.5 text-xs font-semibold transition-all',
+                          glassStyle === 'glossy' ? 'lg-seg-active' : 'text-[var(--muted)]'
+                        )}
+                      >
+                        Kính bóng
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGlassStyle('frosted')}
+                        className={cn(
+                          'flex-1 rounded-full py-1.5 text-xs font-semibold transition-all',
+                          glassStyle === 'frosted' ? 'lg-seg-active' : 'text-[var(--muted)]'
+                        )}
+                      >
+                        Kính mờ
+                      </button>
+                    </div>
                   </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    aria-label="Độ trong của kính"
-                    value={glassTint}
-                    onChange={(e) => setGlassTint(Number(e.target.value))}
-                    className="mt-2.5 w-full accent-[var(--accent)]"
-                  />
-                  <div className="mt-1 flex justify-between text-[11px] text-[var(--faint)]">
-                    <span>Trong suốt</span>
-                    <span>Mờ đục</span>
+
+                  <div>
+                    <div className="flex items-center justify-between font-semibold text-[var(--text)]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Contrast className="size-3.5 text-[var(--accent)]" />
+                        Độ đục nền kính
+                      </span>
+                      <span className="tabular-nums text-[var(--muted)]">
+                        {Math.round(glassTint * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      aria-label="Độ đục nền kính"
+                      value={glassTint}
+                      onChange={(e) => setGlassTint(Number(e.target.value))}
+                      className="mt-2 w-full accent-[var(--accent)]"
+                    />
+                    <div className="mt-0.5 flex justify-between text-[11px] text-[var(--faint)]">
+                      <span>Trong suốt</span>
+                      <span>Mờ đục</span>
+                    </div>
                   </div>
+
+                  {glassStyle === 'glossy' && (
+                    <div>
+                      <div className="flex items-center justify-between font-semibold text-[var(--text)]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Sparkles className="size-3.5 text-[var(--accent)]" />
+                          Độ phản chiếu bóng
+                        </span>
+                        <span className="tabular-nums text-[var(--muted)]">
+                          {Math.round(glossLevel * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        aria-label="Độ phản chiếu bóng"
+                        value={glossLevel}
+                        onChange={(e) => setGlossLevel(Number(e.target.value))}
+                        className="mt-2 w-full accent-[var(--accent)]"
+                      />
+                      <div className="mt-0.5 flex justify-between text-[11px] text-[var(--faint)]">
+                        <span>Nhẹ</span>
+                        <span>Pha lê bóng</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

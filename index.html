@@ -10,8 +10,12 @@
       try {
         const t = localStorage.getItem('sg-theme');
         const g = localStorage.getItem('sg-tint');
+        const gs = localStorage.getItem('sg-glass-style') || 'glossy';
+        const gl = localStorage.getItem('sg-gloss');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        document.documentElement.dataset.glass = gs === 'frosted' ? 'frosted' : 'glossy';
         if (g) document.documentElement.style.setProperty('--tint', g);
+        if (gl) document.documentElement.style.setProperty('--gloss', gl);
       } catch {}
     </script>
     <title>SocialGrid — Quản Lý Page &amp; Đăng Nhóm Tự Động</title>

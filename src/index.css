@@ -8,6 +8,7 @@
 :root {
   color-scheme: light;
   --tint: 0.42;
+  --gloss: 0.85;
   --ios: cubic-bezier(0.32, 0.72, 0, 1);
   --spring: linear(
     0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%,
@@ -331,6 +332,7 @@
 
 .sg-glass-root section,
 .sg-glass-root article {
+  position: relative;
   background: rgb(var(--g) / var(--ga));
   -webkit-backdrop-filter: blur(20px) saturate(1.75);
   backdrop-filter: blur(20px) saturate(1.75);
@@ -481,6 +483,215 @@
   color: #ffffff;
 }
 
+/* ─────────────────────────── CRYSTAL GLOSS MODE (KÍNH BÓNG) ─────────────────────────── */
+/* Light Crystal Gloss & Dark Obsidian Gloss specular refraction preset */
+
+:root[data-glass="glossy"] {
+  --wall: #dce7fa;
+  --b1: #38bdf8;
+  --b2: #a78bfa;
+  --b3: #fb7185;
+  --b4: #34d399;
+
+  --ga: calc(0.28 + var(--tint) * 0.44);
+  --bar-a: calc(0.24 + var(--tint) * 0.34);
+  --brd: rgba(255, 255, 255, 0.76);
+  --bar-brd: rgba(255, 255, 255, 0.8);
+  --spec-top: rgba(255, 255, 255, 0.94);
+  --spec-mid: rgba(255, 255, 255, 0.28);
+  --spec-bot: rgba(255, 255, 255, 0.45);
+  --rim-prism:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.72),
+    inset 0 2px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 6px rgba(130, 185, 255, 0.24);
+  --sh: 0 20px 46px rgba(28, 48, 96, 0.16), 0 4px 12px rgba(28, 48, 96, 0.09);
+  --bar-sh:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.76),
+    inset 0 2px 2px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 6px rgba(130, 185, 255, 0.22),
+    0 14px 36px rgba(20, 36, 76, 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-glass="glossy"]:not([data-theme="light"]) {
+    --wall: #050814;
+    --b1: #1d4ed8;
+    --b2: #7c3aed;
+    --b3: #db2777;
+    --b4: #0d9488;
+    --g: 22 28 48;
+    --ga: calc(0.36 + var(--tint) * 0.42);
+    --bar-a: calc(0.3 + var(--tint) * 0.34);
+    --brd: rgba(255, 255, 255, 0.24);
+    --bar-brd: rgba(255, 255, 255, 0.3);
+    --spec-top: rgba(255, 255, 255, 0.56);
+    --spec-mid: rgba(255, 255, 255, 0.14);
+    --spec-bot: rgba(120, 210, 255, 0.2);
+    --rim-prism:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.26),
+      inset 0 1.5px 2px rgba(255, 255, 255, 0.58),
+      inset 0 -2px 10px rgba(56, 189, 248, 0.18);
+    --sh: 0 24px 56px rgba(0, 0, 0, 0.6), 0 4px 16px rgba(0, 0, 0, 0.42);
+    --bar-sh:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+      inset 0 1.5px 2px rgba(255, 255, 255, 0.6),
+      inset 0 -2px 10px rgba(56, 189, 248, 0.16),
+      0 18px 42px rgba(0, 0, 0, 0.56);
+  }
+}
+
+:root[data-theme="dark"][data-glass="glossy"] {
+  --wall: #050814;
+  --b1: #1d4ed8;
+  --b2: #7c3aed;
+  --b3: #db2777;
+  --b4: #0d9488;
+  --g: 22 28 48;
+  --ga: calc(0.36 + var(--tint) * 0.42);
+  --bar-a: calc(0.3 + var(--tint) * 0.34);
+  --brd: rgba(255, 255, 255, 0.24);
+  --bar-brd: rgba(255, 255, 255, 0.3);
+  --spec-top: rgba(255, 255, 255, 0.56);
+  --spec-mid: rgba(255, 255, 255, 0.14);
+  --spec-bot: rgba(120, 210, 255, 0.2);
+  --rim-prism:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.26),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.58),
+    inset 0 -2px 10px rgba(56, 189, 248, 0.18);
+  --sh: 0 24px 56px rgba(0, 0, 0, 0.6), 0 4px 16px rgba(0, 0, 0, 0.42);
+  --bar-sh:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.6),
+    inset 0 -2px 10px rgba(56, 189, 248, 0.16),
+    0 18px 42px rgba(0, 0, 0, 0.56);
+}
+
+:root[data-glass="glossy"] body::before {
+  filter: saturate(1.22);
+}
+
+:root[data-glass="glossy"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(125deg, transparent 22%, rgba(255, 255, 255, 0.2) 38%, transparent 54%),
+    linear-gradient(235deg, transparent 35%, rgba(125, 211, 252, 0.16) 50%, transparent 66%);
+  opacity: var(--gloss);
+}
+
+:root[data-glass="glossy"] .lg-surface,
+:root[data-glass="glossy"] .sg-glass-root section,
+:root[data-glass="glossy"] .sg-glass-root article {
+  isolation: isolate;
+  -webkit-backdrop-filter: blur(11px) saturate(2.3) contrast(1.05) brightness(1.03);
+  backdrop-filter: blur(11px) saturate(2.3) contrast(1.05) brightness(1.03);
+  box-shadow: var(--rim-prism), var(--sh);
+}
+
+:root[data-glass="glossy"] .lg-bar {
+  isolation: isolate;
+  -webkit-backdrop-filter: blur(11px) saturate(2.35) contrast(1.06) brightness(1.04);
+  backdrop-filter: blur(11px) saturate(2.35) contrast(1.06) brightness(1.04);
+}
+
+/* Curved top mirror gloss band on glossy cards & top bar (isolation + z-index:-1 keeps text/popovers razor sharp) */
+:root[data-glass="glossy"] .lg-surface::before,
+:root[data-glass="glossy"] .lg-bar::before,
+:root[data-glass="glossy"] .sg-glass-root section::before,
+:root[data-glass="glossy"] .sg-glass-root article::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  opacity: calc(var(--gloss) * 0.72);
+  background: linear-gradient(
+    168deg,
+    var(--spec-top) 0%,
+    var(--spec-mid) 20%,
+    rgba(255, 255, 255, 0.03) 39%,
+    transparent 42%,
+    transparent 86%,
+    var(--spec-bot) 100%
+  );
+}
+
+/* Cursor-tracking specular glint on glossy surfaces */
+:root[data-glass="glossy"] .lg-surface::after,
+:root[data-glass="glossy"] .lg-bar::after,
+:root[data-glass="glossy"] .sg-glass-root section::after,
+:root[data-glass="glossy"] .sg-glass-root article::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  opacity: calc(var(--gloss) * 0.75);
+  background: radial-gradient(
+    260px circle at var(--mx, 22%) var(--my, 12%),
+    rgba(255, 255, 255, 0.5),
+    rgba(255, 255, 255, 0.1) 38%,
+    transparent 68%
+  );
+  mix-blend-mode: overlay;
+}
+
+/* Aqua / Crystal Gloss pill buttons */
+:root[data-glass="glossy"] .lg-btn-accent,
+:root[data-glass="glossy"] .lg-btn-ok,
+:root[data-glass="glossy"] .lg-btn-danger,
+:root[data-glass="glossy"] .sg-glass-root button.bg-blue-600,
+:root[data-glass="glossy"] .sg-glass-root button.bg-emerald-600,
+:root[data-glass="glossy"] .sg-glass-root button.bg-red-600 {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.16),
+    0 8px 20px rgba(0, 0, 0, 0.16);
+}
+
+:root[data-glass="glossy"] .lg-btn-accent,
+:root[data-glass="glossy"] .sg-glass-root button.bg-blue-600 {
+  background: linear-gradient(180deg, #339cff 0%, #0066e6 55%, #007aff 100%);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+:root[data-glass="glossy"] .lg-btn-ok,
+:root[data-glass="glossy"] .sg-glass-root button.bg-emerald-600 {
+  background: linear-gradient(180deg, #2bd46a 0%, #149644 55%, #19b853 100%);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+:root[data-glass="glossy"] .lg-btn-danger,
+:root[data-glass="glossy"] .sg-glass-root button.bg-red-600 {
+  background: linear-gradient(180deg, #ff5e57 0%, #d92620 55%, #ef3b33 100%);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+:root[data-glass="glossy"] .lg-btn-accent::before,
+:root[data-glass="glossy"] .lg-btn-ok::before,
+:root[data-glass="glossy"] .lg-btn-danger::before,
+:root[data-glass="glossy"] .sg-glass-root button.bg-blue-600::before,
+:root[data-glass="glossy"] .sg-glass-root button.bg-emerald-600::before,
+:root[data-glass="glossy"] .sg-glass-root button.bg-red-600::before {
+  content: "";
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 2px;
+  height: 46%;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: var(--gloss);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.12) 100%);
+}
+
 /* Custom crisp thin scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
@@ -507,6 +718,7 @@
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --tint: 1 !important;
+    --gloss: 0 !important;
     --bar-a: 0.94 !important;
   }
 }
