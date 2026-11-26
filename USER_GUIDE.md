@@ -94,7 +94,32 @@ Dữ liệu được lưu trữ cục bộ tự động tại `data/socialgrid.d
 
 ---
 
-## 4. Kho nội dung & Cú pháp Spintax
+## 4. Lịch đăng bài lên Page (Meta Pages API), Nhập CSV & UTM Builder
+
+Chọn mục **Lịch đăng Page** trên thanh điều hướng trái để lên lịch đăng bài trực tiếp lên chính Fanpage (hoạt động thật với **Meta Pages API** và có chế độ **Sandbox** để thử nghiệm).
+
+1. **Lên lịch từng bài & UTM Builder**:
+   - Bấm **Lên lịch bài mới** (hoặc bấm dấu `+` trên bất kỳ ngày nào trong **Lịch tháng**).
+   - Chọn 1 hoặc nhiều Page đích, nhập nội dung (hoặc lấy từ Kho nội dung), tùy chọn URL ảnh (dùng endpoint `/{page-id}/photos`) và đường dẫn kèm **UTM Builder** (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content` tự ghép thành URL hoàn chỉnh).
+   - Chọn ngày giờ đăng bằng ô `datetime-local` (**bắt buộc từ +11 phút đến tối đa +30 ngày** theo quy định Meta Pages API), hoặc tích **Đăng ngay**.
+   - Với tài khoản `graph_api`, Meta tự giữ lịch (`published=false` + `scheduled_publish_time`) nên tắt máy bài vẫn lên đúng giờ; server kiểm tra tự động mỗi 15 giây để đồng bộ trạng thái `Đã đăng`.
+2. **Nhập bài hàng loạt từ CSV (tối đa 500 dòng)**:
+   - Bấm **Tải CSV mẫu** để lấy file mẫu chuẩn UTF-8 BOM.
+   - Hỗ trợ tự nhận dấu phẩy `,` hoặc chấm phẩy `;` (Excel tiếng Việt), ô có ngoặc kép & xuống dòng, và cả định dạng `DD/MM/YYYY HH:mm` lẫn `YYYY-MM-DD HH:mm` (giờ Việt Nam UTC+7).
+   - SafeGuard tự kiểm tra trần đăng mỗi ngày lịch VN và chống trùng nội dung theo từng Page; các dòng lỗi sẽ được báo rõ số dòng mà không làm hỏng các dòng hợp lệ.
+
+---
+
+## 5. Báo cáo xu hướng chỉ số Page
+
+Chọn mục **Báo cáo xu hướng** để theo dõi tăng trưởng **7 / 14 / 30 ngày** theo từng Page hoặc tổng toàn hệ thống:
+- Biểu đồ xu hướng trực quan cho 4 chỉ số (`Lượt xem`, `Lượt theo dõi`, `Tương tác bài viết`, `Lượt like`) kèm tỷ lệ tăng trưởng `%`.
+- Sử dụng đúng bộ metric còn hợp lệ của Meta Page Insights v25.0 (`page_follows`, `page_media_view`, `page_views_total`).
+- Bấm **Chụp snapshot hôm nay** để ghi nhận dữ liệu mới nhất (tự động ghi đè theo ngày, không nhân đôi) và **Xuất CSV** để làm báo cáo.
+
+---
+
+## 6. Kho nội dung & Cú pháp Spintax
 
 Vào mục **Kho nội dung** trên thanh điều hướng trái để tạo, sửa, xóa mẫu bài viết dùng lại nhiều lần.
 
@@ -111,9 +136,9 @@ Vào mục **Cài đặt & API** để:
 - Kiểm tra nhanh **Meta Access Token** trực tiếp với Meta trước khi gán vào tài khoản ở Bước 1.
 - Xem **Lịch sử tác vụ hệ thống** hoặc bấm **Khôi phục dữ liệu mẫu** để đặt lại cơ sở dữ liệu ban đầu.
 
-> **Lưu ý quan trọng về chính sách Meta:** Từ Graph API **v19.0 (22/04/2024)**, Meta đã ngừng hỗ trợ **Facebook Groups API** trên tất cả phiên bản. Do đó:
-> - **Bước 1 & Bước 2** (xác thực Token, quét danh sách Page và chỉ số) hoạt động trực tiếp với **Meta Graph API** chính thức (kèm giám sát header `X-App-Usage` / `X-Business-Use-Case-Usage`).
-> - **Bước 3 & Bước 4** vận hành ở chế độ **Sandbox mô phỏng** (nếu tài khoản đang để chế độ `graph_api`, hệ thống sẽ báo lỗi rõ ràng ngay lập tức thay vì gọi mạng vô ích).
+> **Lưu ý quan trọng về chính sách Meta & Token:**
+> - Từ Graph API **v19.0 (22/04/2024)**, Meta đã ngừng hỗ trợ **Facebook Groups API** trên tất cả phiên bản. Do đó **Bước 1, Bước 2, Lịch đăng Page và Báo cáo xu hướng** hoạt động trực tiếp với **Meta Graph/Pages API** chính thức; còn **Bước 3 & Bước 4 (Đăng nhóm)** vận hành ở chế độ **Sandbox mô phỏng**.
+> - **Mẹo Token không hết hạn**: Khi quét Page ở Bước 2, hệ thống tự lưu `page_access_token` (được ẩn hoàn toàn trên API). Lưu ý: Page Token sinh từ **User Access Token ngắn hạn** sẽ hết hạn sau ~1 giờ; hãy đổi sang **Long-Lived User Access Token** trên Meta for Developers trước khi gắn vào Bước 1 để nhận Page Token dài hạn ổn định.
 
 ---
 

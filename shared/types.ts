@@ -4,12 +4,14 @@ export type GroupPrivacy = 'Công khai' | 'Riêng tư';
 export type PostMode = 'joined_groups' | 'selected_groups' | 'custom_group_ids';
 export type PostDistribution = 'random' | 'custom';
 export type PostResultStatus = 'success' | 'pending_approval' | 'failed' | 'skipped';
+export type ScheduledPostStatus = 'scheduled' | 'published' | 'failed' | 'cancelled';
 export type JobType =
   | 'check_accounts'
   | 'scan_pages'
   | 'scan_page_metrics'
   | 'scan_groups'
-  | 'post_groups';
+  | 'post_groups'
+  | 'schedule_posts';
 export type JobStatus = 'running' | 'completed' | 'stopped' | 'failed';
 
 export interface Category {
@@ -57,6 +59,7 @@ export interface ManagedPage {
   groupScanResult: string;
   groupCount: number;
   postsToday: number;
+  hasPageToken?: boolean;
   lastScannedAt: string | null;
   createdAt: string;
 }
@@ -129,6 +132,49 @@ export interface PostLog {
   createdAt: string;
 }
 
+export interface ScheduledPost {
+  id: string;
+  pageDbId: string;
+  fbPageId: string;
+  pageName: string;
+  accountMode: ExecutionMode;
+  templateId: string | null;
+  content: string;
+  contentHash: string;
+  mediaUrl: string;
+  linkUrl: string;
+  scheduledAt: string;
+  status: ScheduledPostStatus;
+  externalPostId: string | null;
+  errorMessage: string;
+  createdAt: string;
+  publishedAt: string | null;
+}
+
+export interface CsvImportRowError {
+  rowNumber: number;
+  error: string;
+}
+
+export interface CsvImportResult {
+  totalRows: number;
+  createdCount: number;
+  queuedCount: number;
+  errors: CsvImportRowError[];
+  job?: JobRecord;
+}
+
+export interface PageMetricSnapshot {
+  id: string;
+  pageDbId: string;
+  pageName?: string;
+  snapshotDate: string; // YYYY-MM-DD (VN timezone)
+  likes: number;
+  followers: number;
+  views: number;
+  postInteractions: number;
+}
+
 export interface JobRecord {
   id: string;
   type: JobType;
@@ -174,4 +220,17 @@ export type SSEEvent =
   | { event: 'job:completed'; data: JobRecord }
   | { event: 'job:stopped'; data: JobRecord }
   | { event: 'job:failed'; data: JobRecord }
-  | { event: 'data:changed'; data: { scope: 'categories' | 'accounts' | 'pages' | 'groups' | 'posts' | 'logs' } };
+  | {
+      event: 'data:changed';
+      data: {
+        scope:
+          | 'categories'
+          | 'accounts'
+          | 'pages'
+          | 'groups'
+          | 'posts'
+          | 'logs'
+          | 'scheduled_posts'
+          | 'snapshots';
+      };
+    };

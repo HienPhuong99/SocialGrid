@@ -25,6 +25,11 @@
      - **Chống trùng nội dung & Giãn cách nhóm**: Băm SHA-256 nội dung chuẩn hóa (`content_hash`), tự xoay biến thể Spintax và giữ cửa sổ chống trùng (24h) + nghỉ cùng nhóm (12h) để hạn chế Lỗi 368.
      - **Circuit Breaker & Giám sát Header Meta**: Đọc `X-App-Usage` / `X-Business-Use-Case-Usage` (>80% tự giảm tốc ×2) và tự dừng khẩn cấp ngay khi gặp mã lỗi `4`, `17`, `32`, `190`, `368`, `613`, HTTP `429` hoặc vượt số lỗi liên tiếp.
      - **Chấm điểm an toàn trước khi chạy (Pre-flight Risk Score)**: Cảnh báo trực quan trước khi bấm **Bắt đầu** + nút 1-click **An toàn chuẩn**.
+5. **Lịch đăng bài lên Page (Meta Pages API) + Nhập CSV hàng loạt + UTM Builder**
+   - Lên lịch đăng chữ/link/ảnh trực tiếp lên Fanpage qua `POST /{page-id}/feed` và `/{page-id}/photos` (`published=false` + `scheduled_publish_time`, cửa sổ `+11 phút` → `+30 ngày`), xem dạng **Lịch tháng** & **Danh sách**.
+   - Nhập lịch hàng loạt từ CSV tối đa 500 dòng (tự nhận `,` / `;` từ Excel VN, hỗ trợ `DD/MM/YYYY HH:mm`, báo lỗi từng dòng), tích hợp **UTM Builder** tự động gắn tham số đo lường.
+6. **Báo cáo xu hướng chỉ số Page**
+   - Lưu snapshot chỉ số theo ngày (SQLite upsert không nhân đôi), biểu đồ xu hướng SVG 7/14/30 ngày, tương thích bộ metric Meta Page Insights v25.0 (`page_follows`, `page_media_view`, `page_views_total`).
 
 ## Lưu ý về giới hạn Meta Graph API
 

@@ -12,6 +12,8 @@ export function seedDatabaseIfEmpty(db: DatabaseSync, force = false): void {
 
   if (force) {
     db.exec(`
+      DELETE FROM page_metric_snapshots;
+      DELETE FROM scheduled_posts;
       DELETE FROM post_logs;
       DELETE FROM jobs;
       DELETE FROM page_groups;
@@ -186,5 +188,118 @@ export function seedDatabaseIfEmpty(db: DatabaseSync, force = false): void {
 
   for (const row of templates) {
     insertTemplate.run(...row);
+  }
+
+  // Seed 14 days of realistic daily metric snapshots for Sandbox pages (C9: Sandbox only, no fake tokens)
+  const insertSnap = db.prepare(`
+    INSERT OR REPLACE INTO page_metric_snapshots (id, page_db_id, snapshot_date, likes, followers, views, post_interactions)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const todayVnMs = Date.now() + 7 * 3600_000;
+  const seededPages = db
+    .prepare(
+      `SELECT p.id, p.likes, p.followers, p.views, p.post_interactions
+       FROM pages p JOIN accounts a ON p.account_id = a.id
+       WHERE a.mode = 'sandbox'`
+    )
+    .all() as Array<{
+    id: string;
+    likes: number;
+    followers: number;
+    views: number;
+    post_interactions: number;
+  }>;
+
+  for (let pIdx = 0; pIdx < seededPages.length; pIdx += 1) {
+    const pg = seededPages[pIdx]!;
+    for (let dayOffset = 13; dayOffset >= 0; dayOffset -= 1) {
+      const d = new Date(todayVnMs - dayOffset * 86400_000);
+      const dateKey = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(
+        d.getUTCDate()
+      ).padStart(2, '0')}`;
+      const progress = (13 - dayOffset) / 13; // 0.0 -> 1.0
+      const wave = Math.sin((dayOffset + pIdx) * 0.9) * 0.04;
+      const factor = Math.max(0.55, Math.min(1, 0.68 + progress * 0.32 + wave));
+
+      insertSnap.run(
+        `snap-${pg.id}-${dateKey}`,
+        pg.id,
+        dateKey,
+        dayOffset === 0 ? pg.likes : Math.round(pg.likes * factor),
+        dayOffset === 0 ? pg.followers : Math.round(pg.followers * factor),
+        dayOffset === 0 ? pg.views : Math.round(pg.views * (0.55 + progress * 0.45 + wave)),
+        dayOffset === 0 ? pg.post_interactions : Math.round(pg.post_interactions * (0.6 + progress * 0.4 + wave))
+      );
+    }
+  }
+
+  // Seed 4 sample scheduled posts across upcoming days for Calendar demo
+  const insertSched = db.prepare(`
+    INSERT INTO scheduled_posts (
+      id, page_db_id, template_id, content, content_hash, media_url, link_url,
+      scheduled_at, status, external_post_id, error_message, created_at, published_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?)
+  `);
+
+  const sampleScheduled: Array<[string, string, string | null, string, string, string, number, string]> = [
+    [
+      'sp-1',
+      'pg-1',
+      'tpl-1',
+      'Chào cả nhà! 🚀 Giới thiệu giải pháp SocialGrid giúp quản lý hàng loạt Fanpage & lên lịch nội dung tự động.',
+      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80',
+      'https://socialgrid.local/demo?utm_source=facebook&utm_medium=page&utm_campaign=launch_t11',
+      1,
+      'scheduled',
+    ],
+    [
+      'sp-2',
+      'pg-2',
+      'tpl-3',
+      'Team mình chuyên nhận thiết kế Web App & hệ thống quản trị Fanpage theo đúng quy trình doanh nghiệp.',
+      '',
+      'https://socialgrid.local/services?utm_source=facebook&utm_medium=page&utm_campaign=tech_q4',
+      2,
+      'scheduled',
+    ],
+    [
+      'sp-3',
+      'pg-5',
+      'tpl-2',
+      'Cập nhật bảng hàng mới nhất tuần này tại Vinhomes Cần Giờ — chiết khấu thanh toán sớm lên đến 12%!',
+      'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=900&q=80',
+      '',
+      4,
+      'scheduled',
+    ],
+    [
+      'sp-4',
+      'pg-1',
+      'tpl-1',
+      'Tổng hợp 4 bước tối ưu vận hành Fanpage an toàn cùng bộ bảo vệ SafeGuard.',
+      '',
+      'https://socialgrid.local/guide?utm_source=facebook&utm_medium=page&utm_campaign=guide_2026',
+      -1,
+      'published',
+    ],
+  ];
+
+  for (const [id, pageDbId, tplId, content, mediaUrl, linkUrl, dayShift, status] of sampleScheduled) {
+    const targetIso = new Date(Date.now() + dayShift * 86400_000 + 2 * 3600_000).toISOString();
+    insertSched.run(
+      id,
+      pageDbId,
+      tplId,
+      content,
+      `seed-${id}`,
+      mediaUrl,
+      linkUrl,
+      targetIso,
+      status,
+      status === 'published' ? `sandbox_pub_${id}` : null,
+      now,
+      status === 'published' ? targetIso : null
+    );
   }
 }

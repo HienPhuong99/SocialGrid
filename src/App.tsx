@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Calendar,
   FileText,
   FolderKanban,
   LayoutGrid,
@@ -7,6 +8,7 @@ import {
   SearchCheck,
   Send,
   Settings,
+  TrendingUp,
   Users,
 } from 'lucide-react';
 import type {
@@ -19,6 +21,7 @@ import type {
   PagePostRuntimeStatus,
   PostLog,
   PostTemplate,
+  ScheduledPost,
 } from '@shared/types';
 import { api, subscribeJobStream } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -29,8 +32,10 @@ import { Step3ScanGroups } from '@/components/Step3ScanGroups';
 import { Step4PostGroups } from '@/components/Step4PostGroups';
 import { ContentLibraryView } from '@/components/ContentLibraryView';
 import { SettingsView } from '@/components/SettingsView';
+import { ScheduleCalendarView } from '@/components/ScheduleCalendarView';
+import { AnalyticsView } from '@/components/AnalyticsView';
 
-type TabKey = 'step1' | 'step2' | 'step3' | 'step4' | 'templates' | 'settings';
+type TabKey = 'step1' | 'step2' | 'step3' | 'step4' | 'schedule' | 'analytics' | 'templates' | 'settings';
 
 const WORKFLOW_STEPS: Array<{
   key: 'step1' | 'step2' | 'step3' | 'step4';
@@ -55,6 +60,7 @@ export default function App() {
   const [pages, setPages] = useState<ManagedPage[]>([]);
   const [groups, setGroups] = useState<PageGroup[]>([]);
   const [templates, setTemplates] = useState<PostTemplate[]>([]);
+  const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
   const [postLogs, setPostLogs] = useState<PostLog[]>([]);
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [activeJobs, setActiveJobs] = useState<JobRecord[]>([]);
@@ -82,22 +88,25 @@ export default function App() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [catRes, accRes, pageRes, grpRes, tplRes, logRes, jobRes, setRes] = await Promise.all([
-        api.getCategories(),
-        api.getAccounts(),
-        api.getPages(),
-        api.getGroups(),
-        api.getTemplates(),
-        api.getPostLogs(100),
-        api.getJobs(),
-        api.getSettings(),
-      ]);
+      const [catRes, accRes, pageRes, grpRes, tplRes, schedRes, logRes, jobRes, setRes] =
+        await Promise.all([
+          api.getCategories(),
+          api.getAccounts(),
+          api.getPages(),
+          api.getGroups(),
+          api.getTemplates(),
+          api.getScheduledPosts(),
+          api.getPostLogs(100),
+          api.getJobs(),
+          api.getSettings(),
+        ]);
       setCategories(catRes.items);
       setAccounts(accRes.items);
       setPages(pageRes.items);
       setPagePostStatuses(pageRes.postStatuses);
       setGroups(grpRes.items);
       setTemplates(tplRes.items);
+      setScheduledPosts(schedRes.items);
       setPostLogs(logRes.items);
       setJobs(jobRes.items);
       setActiveJobs(jobRes.activeJobs);
@@ -190,10 +199,21 @@ export default function App() {
     () => activeJobs.find((j) => j.type === 'post_groups') ?? null,
     [activeJobs]
   );
+  const activeScheduleJob = useMemo(
+    () => activeJobs.find((j) => j.type === 'schedule_posts') ?? null,
+    [activeJobs]
+  );
+
+  const upcomingScheduledCount = useMemo(
+    () => scheduledPosts.filter((p) => p.status === 'scheduled').length,
+    [scheduledPosts]
+  );
 
   const currentHeading = useMemo(() => {
     const step = WORKFLOW_STEPS.find((s) => s.key === activeTab);
     if (step) return `Bước ${step.stepNumber}: ${step.title}`;
+    if (activeTab === 'schedule') return 'Lịch đăng bài lên Page (Meta Pages API & CSV)';
+    if (activeTab === 'analytics') return 'Báo cáo xu hướng chỉ số Page';
     if (activeTab === 'templates') return 'Kho nội dung bài viết';
     return 'Cài đặt hệ thống & Meta Graph API';
   }, [activeTab]);
@@ -274,9 +294,46 @@ export default function App() {
           <div className="my-3 border-t border-slate-100" />
           {sidebarOpen && (
             <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase text-slate-400">
-              Tiện ích mở rộng
+              Xuất bản &amp; Phân tích
             </p>
           )}
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('schedule')}
+            title="Lịch đăng Page & Nhập CSV"
+            className={cn(
+              'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors duration-150',
+              activeTab === 'schedule'
+                ? 'bg-blue-50 text-blue-700'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            )}
+          >
+            <Calendar className="size-4 shrink-0" />
+            {sidebarOpen && (
+              <span className="flex-1 truncate">
+                Lịch đăng Page{' '}
+                <span className="ml-1 text-xs text-slate-400 tabular-nums">
+                  ({upcomingScheduledCount})
+                </span>
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('analytics')}
+            title="Báo cáo xu hướng Page"
+            className={cn(
+              'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors duration-150',
+              activeTab === 'analytics'
+                ? 'bg-blue-50 text-blue-700'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            )}
+          >
+            <TrendingUp className="size-4 shrink-0" />
+            {sidebarOpen && <span className="flex-1 truncate">Báo cáo xu hướng</span>}
+          </button>
 
           <button
             type="button"
@@ -419,6 +476,19 @@ export default function App() {
                   onRefreshLogs={refreshLogsOnly}
                   onNotify={notify}
                 />
+              )}
+              {activeTab === 'schedule' && (
+                <ScheduleCalendarView
+                  pages={pages}
+                  templates={templates}
+                  scheduledPosts={scheduledPosts}
+                  activeScheduleJob={activeScheduleJob}
+                  onRefresh={loadAll}
+                  onNotify={notify}
+                />
+              )}
+              {activeTab === 'analytics' && (
+                <AnalyticsView pages={pages} onNotify={notify} />
               )}
               {activeTab === 'templates' && (
                 <ContentLibraryView

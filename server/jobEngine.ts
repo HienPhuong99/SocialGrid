@@ -6,6 +6,12 @@ import {
   verifyGraphToken,
 } from './graphApi.js';
 import {
+  createScheduledPost,
+  ScheduleValidationError,
+  upsertPageMetricSnapshot,
+  type CreateScheduledPostInput,
+} from './scheduler.js';
+import {
   computeRandomJitterMs,
   getPostsTodayCount,
   isGroupInCooldown,
@@ -49,6 +55,7 @@ const JOB_TYPE_VI_LABELS: Record<JobType, string> = {
   scan_page_metrics: 'cập nhật chỉ số Page',
   scan_groups: 'quét hội nhóm',
   post_groups: 'đăng bài vào nhóm',
+  schedule_posts: 'lên lịch bài hàng loạt lên Page',
 };
 
 const SANDBOX_PAGE_POOL = [
@@ -425,19 +432,31 @@ export class JobEngine {
               continue;
             }
             for (const gp of res.pages ?? []) {
-              const existing = db.prepare('SELECT id FROM pages WHERE page_id = ?').get(gp.id) as
-                | { id: string }
+              const existing = db.prepare('SELECT id, views, post_interactions FROM pages WHERE page_id = ?').get(gp.id) as
+                | { id: string; views: number; post_interactions: number }
                 | undefined;
+              const pageToken = String(gp.access_token ?? '').trim();
               if (existing) {
                 db.prepare(
-                  'UPDATE pages SET name = ?, likes = ?, followers = ?, last_scanned_at = ? WHERE id = ?'
-                ).run(gp.name, gp.fan_count ?? 0, gp.followers_count ?? 0, now, existing.id);
+                  `UPDATE pages
+                   SET name = ?, likes = ?, followers = ?,
+                       page_access_token = CASE WHEN ? != '' THEN ? ELSE page_access_token END,
+                       last_scanned_at = ?
+                   WHERE id = ?`
+                ).run(gp.name, gp.fan_count ?? 0, gp.followers_count ?? 0, pageToken, pageToken, now, existing.id);
+                upsertPageMetricSnapshot(db, existing.id, {
+                  likes: gp.fan_count ?? 0,
+                  followers: gp.followers_count ?? 0,
+                  views: existing.views,
+                  postInteractions: existing.post_interactions,
+                });
               } else {
+                const newPageId = `pg-${crypto.randomUUID().slice(0, 8)}`;
                 db.prepare(`
-                  INSERT INTO pages (id, page_id, account_id, name, likes, followers, new_followers, views, post_interactions, page_created_at, note, group_scan_progress, group_scan_result, last_scanned_at, created_at)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '-', '-', ?, ?)
+                  INSERT INTO pages (id, page_id, account_id, name, likes, followers, new_followers, views, post_interactions, page_created_at, note, group_scan_progress, group_scan_result, page_access_token, last_scanned_at, created_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '-', '-', ?, ?, ?)
                 `).run(
-                  `pg-${crypto.randomUUID().slice(0, 8)}`,
+                  newPageId,
                   gp.id,
                   acc.id,
                   gp.name,
@@ -448,9 +467,16 @@ export class JobEngine {
                   0,
                   formatViNow(),
                   'Meta Graph API',
+                  pageToken,
                   now,
                   now
                 );
+                upsertPageMetricSnapshot(db, newPageId, {
+                  likes: gp.fan_count ?? 0,
+                  followers: gp.followers_count ?? 0,
+                  views: 0,
+                  postInteractions: 0,
+                });
               }
               totalDiscovered += 1;
             }
@@ -482,6 +508,12 @@ export class JobEngine {
                     last_scanned_at = ?
                 WHERE id = ?
               `).run(addLikes, addFollow, addFollow, addViews, addInteractions, now, ep.id);
+              upsertPageMetricSnapshot(db, ep.id, {
+                likes: ep.likes + addLikes,
+                followers: ep.followers + addFollow,
+                views: ep.views + addViews,
+                postInteractions: ep.post_interactions + addInteractions,
+              });
               totalDiscovered += 1;
             }
 
@@ -587,6 +619,18 @@ export class JobEngine {
                 last_scanned_at = ?
             WHERE id = ?
           `).run(likesDelta, newFollow, newFollow, viewsDelta, interactDelta, now, pg.id);
+
+          const updatedRow = db
+            .prepare('SELECT likes, followers, views, post_interactions FROM pages WHERE id = ?')
+            .get(pg.id) as { likes: number; followers: number; views: number; post_interactions: number } | undefined;
+          if (updatedRow) {
+            upsertPageMetricSnapshot(db, pg.id, {
+              likes: updatedRow.likes,
+              followers: updatedRow.followers,
+              views: updatedRow.views,
+              postInteractions: updatedRow.post_interactions,
+            });
+          }
 
           state.record.processed += 1;
           state.record.succeeded += 1;
@@ -1105,6 +1149,90 @@ export class JobEngine {
         );
       } catch (err) {
         this.finalizeJob(state, 'failed', err instanceof Error ? err.message : 'Lỗi đăng bài vào nhóm');
+      }
+    })();
+
+    return { ...state.record };
+  }
+
+  /**
+   * C8: Bulk schedule posts via background job for Graph API pages
+   * (SSE progress, Stop button, short 1-3s jitter, circuit breaker on consecutive errors).
+   */
+  startBulkSchedulePosts(items: CreateScheduledPostInput[]): JobRecord {
+    this.assertNoRunningJob('schedule_posts');
+    if (items.length === 0) {
+      throw new JobValidationError('Không có bài hợp lệ để lên lịch');
+    }
+
+    const db = getDb();
+    const state = this.createJob(
+      'schedule_posts',
+      items.length,
+      `Đang lên lịch ${items.length} bài lên Page`
+    );
+
+    void (async () => {
+      let consecutiveErrors = 0;
+      const errorSamples: string[] = [];
+      try {
+        for (let i = 0; i < items.length; i += 1) {
+          if (state.aborted) break;
+          if (i > 0) {
+            const jitterMs = computeRandomJitterMs(1, 3);
+            await interruptibleSleep(this.getStepDelayMs(jitterMs), state);
+            if (state.aborted) break;
+          }
+
+          try {
+            await createScheduledPost(db, items[i]!);
+            state.record.succeeded += 1;
+            consecutiveErrors = 0;
+          } catch (err) {
+            state.record.failed += 1;
+            const msg = err instanceof Error ? err.message : 'Lỗi lên lịch bài';
+            if (errorSamples.length < 3) {
+              errorSamples.push(`#${i + 1}: ${msg.slice(0, 80)}`);
+            }
+            // R13: only Meta errors trip the breaker; per-row SafeGuard/validation errors just skip that row
+            const metaErr = err instanceof ScheduleValidationError && err.metaError;
+            consecutiveErrors = metaErr ? consecutiveErrors + 1 : 0;
+            if ((metaErr && err.hardStop) || consecutiveErrors >= 3) {
+              state.record.processed += 1;
+              this.persistJob(state);
+              state.aborted = true;
+              this.broadcast({ event: 'data:changed', data: { scope: 'scheduled_posts' } });
+              this.finalizeJob(
+                state,
+                'stopped',
+                `SafeGuard ngắt khẩn cấp khi lên lịch hàng loạt: ${msg}`
+              );
+              return;
+            }
+          }
+
+          state.record.processed += 1;
+          this.persistJob(state);
+          this.broadcast({
+            event: 'job:progress',
+            data: {
+              job: { ...state.record },
+              detail: `Đã xử lý ${state.record.processed}/${state.record.total} bài`,
+            },
+          });
+        }
+
+        const errDetail = errorSamples.length > 0 ? ` [${errorSamples.join(' | ')}]` : '';
+        this.broadcast({ event: 'data:changed', data: { scope: 'scheduled_posts' } });
+        this.finalizeJob(
+          state,
+          state.aborted ? 'stopped' : 'completed',
+          state.aborted
+            ? `Đã dừng lên lịch (${state.record.succeeded}/${state.record.total} thành công)${errDetail}`
+            : `Lên lịch hoàn tất ${state.record.succeeded}/${state.record.total} bài (${state.record.failed} lỗi)${errDetail}`
+        );
+      } catch (err) {
+        this.finalizeJob(state, 'failed', err instanceof Error ? err.message : 'Lỗi lên lịch hàng loạt');
       }
     })();
 

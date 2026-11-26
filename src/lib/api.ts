@@ -2,14 +2,17 @@ import type {
   Account,
   AppSettings,
   Category,
+  CsvImportResult,
   ExecutionMode,
   JobRecord,
   ManagedPage,
   PageGroup,
+  PageMetricSnapshot,
   PagePostRuntimeStatus,
   PostConfig,
   PostLog,
   PostTemplate,
+  ScheduledPost,
   SSEEvent,
 } from '@shared/types';
 
@@ -161,6 +164,54 @@ export const api = {
       body: JSON.stringify({ token, version }),
     }),
   resetDemoData: () => request<{ ok: boolean }>('/api/settings/reset-demo', { method: 'POST' }),
+
+  // N1/N2/N3: Scheduled Page Posts & Bulk CSV
+  getScheduledPosts: (params?: { pageDbId?: string; status?: string; month?: string }) => {
+    const sp = new URLSearchParams();
+    if (params?.pageDbId && params.pageDbId !== 'all') sp.set('pageDbId', params.pageDbId);
+    if (params?.status && params.status !== 'all') sp.set('status', params.status);
+    if (params?.month) sp.set('month', params.month);
+    const qs = sp.toString();
+    return request<{ items: ScheduledPost[] }>(`/api/scheduled-posts${qs ? `?${qs}` : ''}`);
+  },
+  createScheduledPost: (payload: {
+    pageDbIds: string[];
+    templateId?: string | null;
+    content: string;
+    mediaUrl?: string;
+    linkUrl?: string;
+    scheduledAt?: string;
+    publishNow?: boolean;
+  }) =>
+    request<{ item: ScheduledPost; items: ScheduledPost[]; errors: Array<{ pageDbId: string; error: string }> }>(
+      '/api/scheduled-posts',
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
+  importScheduledPostsCsv: (payload: { csvText: string; defaultPageDbId?: string }) =>
+    request<CsvImportResult>('/api/scheduled-posts/bulk-csv', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  publishScheduledPostNow: (id: string) =>
+    request<{ item: ScheduledPost }>(`/api/scheduled-posts/${id}/publish-now`, { method: 'POST' }),
+  cancelScheduledPost: (id: string) =>
+    request<{ ok: boolean }>(`/api/scheduled-posts/${id}/cancel`, { method: 'POST' }),
+  deleteScheduledPost: (id: string) =>
+    request<{ ok: boolean }>(`/api/scheduled-posts/${id}`, { method: 'DELETE' }),
+
+  // N4: Analytics Snapshots
+  getMetricSnapshots: (params?: { pageDbId?: string; days?: number }) => {
+    const sp = new URLSearchParams();
+    if (params?.pageDbId) sp.set('pageDbId', params.pageDbId);
+    if (params?.days) sp.set('days', String(params.days));
+    const qs = sp.toString();
+    return request<{ items: PageMetricSnapshot[] }>(`/api/analytics/snapshots${qs ? `?${qs}` : ''}`);
+  },
+  captureSnapshotsNow: (pageDbIds?: string[]) =>
+    request<{ capturedCount: number; dateKey: string }>('/api/analytics/snapshot-now', {
+      method: 'POST',
+      body: JSON.stringify(pageDbIds ? { pageDbIds } : {}),
+    }),
 };
 
 export function subscribeJobStream(onEvent: (event: SSEEvent) => void): () => void {

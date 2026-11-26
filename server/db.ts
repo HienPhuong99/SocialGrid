@@ -131,16 +131,53 @@ export function initDatabase(customPath?: string): DatabaseSync {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS scheduled_posts (
+      id TEXT PRIMARY KEY,
+      page_db_id TEXT NOT NULL,
+      template_id TEXT,
+      content TEXT NOT NULL,
+      content_hash TEXT NOT NULL DEFAULT '',
+      media_url TEXT NOT NULL DEFAULT '',
+      link_url TEXT NOT NULL DEFAULT '',
+      scheduled_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'scheduled',
+      external_post_id TEXT,
+      error_message TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      published_at TEXT,
+      FOREIGN KEY (page_db_id) REFERENCES pages(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS page_metric_snapshots (
+      id TEXT PRIMARY KEY,
+      page_db_id TEXT NOT NULL,
+      snapshot_date TEXT NOT NULL,
+      likes INTEGER NOT NULL DEFAULT 0,
+      followers INTEGER NOT NULL DEFAULT 0,
+      views INTEGER NOT NULL DEFAULT 0,
+      post_interactions INTEGER NOT NULL DEFAULT 0,
+      UNIQUE(page_db_id, snapshot_date),
+      FOREIGN KEY (page_db_id) REFERENCES pages(id) ON DELETE CASCADE
+    );
   `);
 
-  // Safe schema migration for existing SQLite databases created before content_hash
+  // Safe schema migrations for existing SQLite databases
   const postLogCols = db.prepare('PRAGMA table_info(post_logs)').all() as Array<{ name: string }>;
   if (!postLogCols.some((col) => col.name === 'content_hash')) {
     db.exec("ALTER TABLE post_logs ADD COLUMN content_hash TEXT NOT NULL DEFAULT '';");
   }
+  const pageCols = db.prepare('PRAGMA table_info(pages)').all() as Array<{ name: string }>;
+  if (!pageCols.some((col) => col.name === 'page_access_token')) {
+    db.exec("ALTER TABLE pages ADD COLUMN page_access_token TEXT NOT NULL DEFAULT '';");
+  }
+
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_post_logs_page_date ON post_logs(page_db_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_post_logs_hash_group ON post_logs(content_hash, group_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_scheduled_posts_status_time ON scheduled_posts(status, scheduled_at);
+    CREATE INDEX IF NOT EXISTS idx_scheduled_posts_page_time ON scheduled_posts(page_db_id, scheduled_at);
+    CREATE INDEX IF NOT EXISTS idx_snapshots_page_date ON page_metric_snapshots(page_db_id, snapshot_date);
   `);
 
   dbInstance = db;

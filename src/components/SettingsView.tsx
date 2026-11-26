@@ -18,6 +18,7 @@ const JOB_TYPE_LABELS: Record<JobRecord['type'], string> = {
   scan_page_metrics: 'Cập nhật chỉ số Page',
   scan_groups: 'Quét nhóm của Page',
   post_groups: 'Đăng bài vào nhóm',
+  schedule_posts: 'Lên lịch bài hàng loạt (Page)',
 };
 
 export function SettingsView({
